@@ -7,6 +7,11 @@ enum class AppLanguage {
   ENGLISH,
 }
 
+enum class AppMode {
+  ADMIN,
+  STOREFRONT,
+}
+
 enum class AdminDestination {
   DASHBOARD,
   PRODUCTS,
@@ -53,6 +58,8 @@ data class Product(
   val effectivePriceInr: Int
     get() = (priceInr * (100 - discountPercent.coerceIn(0, 90))) / 100
 
+  fun stockFor(size: ShirtSize): Int = stockBySize[size] ?: 0
+
   fun localizedName(lang: AppLanguage): String =
     if (lang == AppLanguage.HINDI) nameHi.ifBlank { nameEn } else nameEn.ifBlank { nameHi }
 
@@ -60,6 +67,12 @@ data class Product(
     if (lang == AppLanguage.HINDI) descriptionHi.ifBlank { descriptionEn }
     else descriptionEn.ifBlank { descriptionHi }
 }
+
+data class CartItem(
+  val productId: String,
+  val size: ShirtSize,
+  val quantity: Int,
+)
 
 enum class OrderStatus {
   PENDING,
@@ -155,3 +168,9 @@ data class DashboardSummary(
   val lowStockCount: Int,
   val sevenDaySales: List<DailySalesPoint>,
 )
+
+sealed interface PlaceOrderResult {
+  data class Success(val order: Order) : PlaceOrderResult
+
+  data class Error(val reasonHi: String, val reasonEn: String) : PlaceOrderResult
+}

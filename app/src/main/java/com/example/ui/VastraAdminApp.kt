@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.i18n.getStrings
 import com.example.model.AdminDestination
+import com.example.model.AppMode
 import com.example.ui.components.VastraTopBar
 import com.example.ui.screens.CouponsScreen
 import com.example.ui.screens.CustomersScreen
@@ -63,6 +64,7 @@ import com.example.ui.screens.OrderDetailsDialog
 import com.example.ui.screens.OrdersScreen
 import com.example.ui.screens.ProductsScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.StorefrontScreen
 import kotlinx.coroutines.launch
 
 @Composable
@@ -75,7 +77,9 @@ fun VastraAdminApp(
   val scope = rememberCoroutineScope()
   var selectedOrderIdForDetails by remember { mutableStateOf<String?>(null) }
 
-  if (state.destination != AdminDestination.DASHBOARD && selectedOrderIdForDetails == null) {
+  if (state.appMode == AppMode.STOREFRONT) {
+    BackHandler { viewModel.setAppMode(AppMode.ADMIN) }
+  } else if (state.destination != AdminDestination.DASHBOARD && selectedOrderIdForDetails == null) {
     BackHandler { viewModel.selectDestination(AdminDestination.DASHBOARD) }
   }
 
@@ -124,7 +128,7 @@ fun VastraAdminApp(
   BoxWithConstraints(
     modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
   ) {
-    val useRail = maxWidth >= 600.dp
+    val useRail = maxWidth >= 600.dp && state.appMode == AppMode.ADMIN
 
     Scaffold(
       containerColor = MaterialTheme.colorScheme.background,
@@ -132,14 +136,23 @@ fun VastraAdminApp(
       topBar = {
         VastraTopBar(
           storeName = state.settings.localizedStoreName(state.language),
-          adminBadge = strings.adminBadge,
+          badgeText =
+            if (state.appMode == AppMode.STOREFRONT) strings.storeBadge else strings.adminBadge,
           language = state.language,
+          appMode = state.appMode,
+          modeStoreLabel = strings.modeStoreLabel,
+          modeAdminLabel = strings.modeAdminLabel,
           onToggleLanguage = viewModel::toggleLanguage,
+          onToggleMode = {
+            viewModel.setAppMode(
+              if (state.appMode == AppMode.ADMIN) AppMode.STOREFRONT else AppMode.ADMIN
+            )
+          },
           modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
         )
       },
       bottomBar = {
-        if (!useRail) {
+        if (state.appMode == AppMode.ADMIN && !useRail) {
           NavigationBar(
             containerColor = MaterialTheme.colorScheme.surface,
             windowInsets = WindowInsets.navigationBars,
@@ -216,76 +229,105 @@ fun VastraAdminApp(
           modifier = Modifier.fillMaxSize(),
           contentAlignment = Alignment.TopCenter,
         ) {
-          Column(modifier = Modifier.widthIn(max = 980.dp).fillMaxSize()) {
-            when (state.destination) {
-              AdminDestination.DASHBOARD ->
-                DashboardScreen(
-                  state = state,
-                  strings = strings,
-                  onNavigateOrders = { viewModel.selectDestination(AdminDestination.ORDERS) },
-                  onNavigateCustomers = { viewModel.selectDestination(AdminDestination.CUSTOMERS) },
-                  onOpenLowStockProducts = viewModel::openLowStockProducts,
-                  onSelectOrder = { selectedOrderIdForDetails = it.id },
+          Column(
+            modifier =
+              Modifier.widthIn(max = 980.dp)
+                .fillMaxSize()
+                .then(
+                  if (state.appMode == AppMode.STOREFRONT) {
+                    Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                  } else {
+                    Modifier
+                  }
                 )
-              AdminDestination.PRODUCTS ->
-                ProductsScreen(
-                  state = state,
-                  strings = strings,
-                  onSearchChange = viewModel::setProductSearch,
-                  onCategoryFilterChange = viewModel::setCategoryFilter,
-                  onLowStockFilterChange = viewModel::toggleLowStockOnly,
-                  onSaveProduct = { product, isNew ->
-                    viewModel.saveProduct(product, isNew)
-                    scope.launch { snackbarHostState.showSnackbar(strings.productSavedMsg) }
-                  },
-                  onDeleteProduct = { id ->
-                    viewModel.deleteProduct(id)
-                    scope.launch { snackbarHostState.showSnackbar(strings.productDeletedMsg) }
-                  },
-                )
-              AdminDestination.ORDERS ->
-                OrdersScreen(
-                  state = state,
-                  strings = strings,
-                  onSearchChange = viewModel::setOrderSearch,
-                  onStatusFilterChange = viewModel::setOrderStatusFilter,
-                  onUpdateStatus = { id, status ->
-                    viewModel.updateOrderStatus(id, status)
-                    scope.launch { snackbarHostState.showSnackbar(strings.orderStatusUpdatedMsg) }
-                  },
-                  onOpenOrderDetails = { selectedOrderIdForDetails = it.id },
-                )
-              AdminDestination.COUPONS ->
-                CouponsScreen(
-                  state = state,
-                  strings = strings,
-                  onSearchChange = viewModel::setCouponSearch,
-                  onSaveCoupon = { coupon, isNew ->
-                    viewModel.saveCoupon(coupon, isNew)
-                    scope.launch { snackbarHostState.showSnackbar(strings.couponSavedMsg) }
-                  },
-                  onToggleActive = viewModel::toggleCouponActive,
-                  onDeleteCoupon = { id ->
-                    viewModel.deleteCoupon(id)
-                    scope.launch { snackbarHostState.showSnackbar(strings.couponDeletedMsg) }
-                  },
-                )
-              AdminDestination.CUSTOMERS ->
-                CustomersScreen(
-                  state = state,
-                  strings = strings,
-                  onSearchChange = viewModel::setCustomerSearch,
-                  onSortChange = viewModel::setCustomerSort,
-                )
-              AdminDestination.SETTINGS ->
-                SettingsScreen(
-                  state = state,
-                  strings = strings,
-                  onSaveSettings = { settings ->
-                    viewModel.updateSettings(settings)
-                    scope.launch { snackbarHostState.showSnackbar(strings.settingsSavedMsg) }
-                  },
-                )
+          ) {
+            if (state.appMode == AppMode.STOREFRONT) {
+              StorefrontScreen(
+                state = state,
+                strings = strings,
+                onSearchChange = viewModel::setStoreSearch,
+                onCategoryChange = viewModel::setStoreCategoryFilter,
+                onAddToCart = viewModel::addToCart,
+                onUpdateCartQuantity = viewModel::updateCartQuantity,
+                onApplyCoupon = viewModel::applyCouponCode,
+                onClearCoupon = viewModel::clearAppliedCoupon,
+                calculateDiscount = viewModel::calculateDiscount,
+                onPlaceOrder = viewModel::placeCustomerOrder,
+                onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+              )
+            } else {
+              when (state.destination) {
+                AdminDestination.DASHBOARD ->
+                  DashboardScreen(
+                    state = state,
+                    strings = strings,
+                    onNavigateOrders = { viewModel.selectDestination(AdminDestination.ORDERS) },
+                    onNavigateCustomers = {
+                      viewModel.selectDestination(AdminDestination.CUSTOMERS)
+                    },
+                    onOpenLowStockProducts = viewModel::openLowStockProducts,
+                    onSelectOrder = { selectedOrderIdForDetails = it.id },
+                  )
+                AdminDestination.PRODUCTS ->
+                  ProductsScreen(
+                    state = state,
+                    strings = strings,
+                    onSearchChange = viewModel::setProductSearch,
+                    onCategoryFilterChange = viewModel::setCategoryFilter,
+                    onLowStockFilterChange = viewModel::toggleLowStockOnly,
+                    onSaveProduct = { product, isNew ->
+                      viewModel.saveProduct(product, isNew)
+                      scope.launch { snackbarHostState.showSnackbar(strings.productSavedMsg) }
+                    },
+                    onDeleteProduct = { id ->
+                      viewModel.deleteProduct(id)
+                      scope.launch { snackbarHostState.showSnackbar(strings.productDeletedMsg) }
+                    },
+                  )
+                AdminDestination.ORDERS ->
+                  OrdersScreen(
+                    state = state,
+                    strings = strings,
+                    onSearchChange = viewModel::setOrderSearch,
+                    onStatusFilterChange = viewModel::setOrderStatusFilter,
+                    onUpdateStatus = { id, status ->
+                      viewModel.updateOrderStatus(id, status)
+                      scope.launch { snackbarHostState.showSnackbar(strings.orderStatusUpdatedMsg) }
+                    },
+                    onOpenOrderDetails = { selectedOrderIdForDetails = it.id },
+                  )
+                AdminDestination.COUPONS ->
+                  CouponsScreen(
+                    state = state,
+                    strings = strings,
+                    onSearchChange = viewModel::setCouponSearch,
+                    onSaveCoupon = { coupon, isNew ->
+                      viewModel.saveCoupon(coupon, isNew)
+                      scope.launch { snackbarHostState.showSnackbar(strings.couponSavedMsg) }
+                    },
+                    onToggleActive = viewModel::toggleCouponActive,
+                    onDeleteCoupon = { id ->
+                      viewModel.deleteCoupon(id)
+                      scope.launch { snackbarHostState.showSnackbar(strings.couponDeletedMsg) }
+                    },
+                  )
+                AdminDestination.CUSTOMERS ->
+                  CustomersScreen(
+                    state = state,
+                    strings = strings,
+                    onSearchChange = viewModel::setCustomerSearch,
+                    onSortChange = viewModel::setCustomerSort,
+                  )
+                AdminDestination.SETTINGS ->
+                  SettingsScreen(
+                    state = state,
+                    strings = strings,
+                    onSaveSettings = { settings ->
+                      viewModel.updateSettings(settings)
+                      scope.launch { snackbarHostState.showSnackbar(strings.settingsSavedMsg) }
+                    },
+                  )
+              }
             }
           }
         }

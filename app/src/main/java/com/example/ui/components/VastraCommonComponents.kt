@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +64,7 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.i18n.VastraStrings
 import com.example.model.AppLanguage
+import com.example.model.AppMode
 import com.example.model.DailySalesPoint
 import com.example.model.OrderStatus
 import com.example.model.Product
@@ -87,9 +90,13 @@ fun formatInr(amount: Int): String {
 @Composable
 fun VastraTopBar(
   storeName: String,
-  adminBadge: String,
+  badgeText: String,
   language: AppLanguage,
+  appMode: AppMode,
+  modeStoreLabel: String,
+  modeAdminLabel: String,
   onToggleLanguage: () -> Unit,
+  onToggleMode: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Surface(
@@ -99,7 +106,7 @@ fun VastraTopBar(
     modifier = modifier.fillMaxWidth(),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -109,7 +116,7 @@ fun VastraTopBar(
       ) {
         Box(
           modifier =
-            Modifier.size(40.dp)
+            Modifier.size(38.dp)
               .clip(RoundedCornerShape(12.dp))
               .background(MaterialTheme.colorScheme.primary),
           contentAlignment = Alignment.Center,
@@ -118,10 +125,10 @@ fun VastraTopBar(
             imageVector = Icons.Outlined.Checkroom,
             contentDescription = storeName,
             tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(20.dp),
           )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column {
           Text(
             text = storeName,
@@ -131,36 +138,79 @@ fun VastraTopBar(
             overflow = TextOverflow.Ellipsis,
           )
           Text(
-            text = adminBadge,
+            text = badgeText,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }
 
-      Surface(
-        onClick = onToggleLanguage,
-        shape = RoundedCornerShape(999.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-        modifier = Modifier.testTag("lang_toggle_button"),
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
       ) {
-        Row(
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-          verticalAlignment = Alignment.CenterVertically,
+        Surface(
+          onClick = onToggleMode,
+          shape = RoundedCornerShape(999.dp),
+          color =
+            if (appMode == AppMode.STOREFRONT) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surfaceVariant,
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+          modifier = Modifier.testTag("mode_toggle_button"),
         ) {
-          Icon(
-            imageVector = Icons.Outlined.Translate,
-            contentDescription = "Switch Language",
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
-          )
-          Spacer(modifier = Modifier.width(6.dp))
-          Text(
-            text = if (language == AppLanguage.HINDI) "हिं / EN" else "EN / हिं",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-          )
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector =
+                if (appMode == AppMode.STOREFRONT) Icons.Outlined.AdminPanelSettings
+                else Icons.Outlined.Storefront,
+              contentDescription = "Switch mode",
+              tint =
+                if (appMode == AppMode.STOREFRONT) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(17.dp),
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+              text = if (appMode == AppMode.STOREFRONT) modeAdminLabel else modeStoreLabel,
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.Bold,
+              color =
+                if (appMode == AppMode.STOREFRONT) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurface,
+            )
+          }
+        }
+
+        Surface(
+          onClick = onToggleLanguage,
+          shape = RoundedCornerShape(999.dp),
+          color = MaterialTheme.colorScheme.primaryContainer,
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+          modifier = Modifier.testTag("lang_toggle_button"),
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = Icons.Outlined.Translate,
+              contentDescription = "Switch Language",
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(17.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+              text = if (language == AppLanguage.HINDI) "हिं/EN" else "EN/हिं",
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.Bold,
+              color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+          }
         }
       }
     }

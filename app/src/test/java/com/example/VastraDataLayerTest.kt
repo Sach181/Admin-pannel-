@@ -1,9 +1,11 @@
 package com.example
 
 import com.example.data.SampleVastraDataLayer
+import com.example.model.CartItem
 import com.example.model.Coupon
 import com.example.model.DiscountType
 import com.example.model.OrderStatus
+import com.example.model.PlaceOrderResult
 import com.example.model.Product
 import com.example.model.ShirtCategory
 import com.example.model.ShirtSize
@@ -81,5 +83,36 @@ class VastraDataLayerTest {
     assertEquals("वस्त्र बुटीक", updated.storeNameHi)
     assertEquals(99, updated.deliveryChargeInr)
     assertEquals(1499, updated.freeDeliveryThresholdInr)
+  }
+
+  @Test
+  fun `placeOrder syncs stock, coupons, customer, and today sales live`() = runTest {
+    val data = SampleVastraDataLayer()
+    val shirt = data.productsFlow.first().first { it.id == "P101" }
+    val initialStockL = shirt.stockFor(ShirtSize.L)
+    val initialOrdersCount = data.ordersFlow.first().size
+    val initialCustomersCount = data.customersFlow.first().size
+
+    val result =
+      data.placeOrder(
+        cartItems = listOf(CartItem(productId = "P101", size = ShirtSize.L, quantity = 2)),
+        customerName = "राहुल गुप्ता",
+        customerPhone = "+91 99999 11111",
+        customerEmail = "rahul@example.com",
+        customerCity = "Indore",
+        shippingAddress = "10, MG Road, Indore",
+        couponCode = "FIRST10",
+      )
+
+    assertTrue(result is PlaceOrderResult.Success)
+    val order = (result as PlaceOrderResult.Success).order
+    assertEquals(initialOrdersCount + 1, data.ordersFlow.first().size)
+    assertEquals(initialCustomersCount + 1, data.customersFlow.first().size)
+    assertEquals(
+      initialStockL - 2,
+      data.productsFlow.first().first { it.id == "P101" }.stockFor(ShirtSize.L),
+    )
+    assertTrue(order.discountInr > 0)
+    assertEquals(0, order.deliveryFeeInr) // Above ₹999 threshold
   }
 }

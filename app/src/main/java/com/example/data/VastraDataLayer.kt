@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.example.R
+import com.example.model.CartItem
 import com.example.model.Coupon
 import com.example.model.Customer
 import com.example.model.DailySalesPoint
@@ -9,6 +10,7 @@ import com.example.model.DiscountType
 import com.example.model.Order
 import com.example.model.OrderItem
 import com.example.model.OrderStatus
+import com.example.model.PlaceOrderResult
 import com.example.model.Product
 import com.example.model.ShirtCategory
 import com.example.model.ShirtSize
@@ -17,7 +19,6 @@ import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 
 /**
  * Separated Data Layer abstraction. Replace [SampleVastraDataLayer] with a Retrofit/Firestore
@@ -48,6 +49,18 @@ interface VastraDataSource {
   fun deleteCoupon(couponId: String)
 
   fun updateSettings(settings: StoreSettings)
+
+  fun calculateCouponDiscount(code: String?, subtotalInr: Int): Int
+
+  fun placeOrder(
+    cartItems: List<CartItem>,
+    customerName: String,
+    customerPhone: String,
+    customerEmail: String,
+    customerCity: String,
+    shippingAddress: String,
+    couponCode: String?,
+  ): PlaceOrderResult
 }
 
 class SampleVastraDataLayer : VastraDataSource {
@@ -140,6 +153,144 @@ class SampleVastraDataLayer : VastraDataSource {
 
   override fun updateSettings(settings: StoreSettings) {
     _settings.value = settings
+  }
+
+  override fun calculateCouponDiscount(code: String?, subtotalInr: Int): Int {
+    if (code.isNullOrBlank() || subtotalInr <= 0) return 0
+    val normalized = code.trim().uppercase()
+    val coupon = _coupons.value.find { it.code.uppercase() == normalized && it.isActive } ?: return 0
+    if (subtotalInr < coupon.minOrderValueInr) return 0
+    return when (coupon.discountType) {
+      DiscountType.PERCENTAGE -> ((subtotalInr * coupon.discountValue) / 100).coerceAtMost(subtotalInr)
+      DiscountType.FIXED -> coupon.discountValue.coerceAtMost(subtotalInr)
+    }
+  }
+
+  override fun placeOrder(
+    cartItems: List<CartItem>,
+    customerName: String,
+    customerPhone: String,
+    customerEmail: String,
+    customerCity: String,
+    shippingAddress: String,
+    couponCode: String?,
+  ): PlaceOrderResult {
+    if (cartItems.isEmpty()) {
+      return PlaceOrderResult.Error("बैग खाली है।", "Your bag is empty.")
+    }
+    if (customerName.isBlank() || customerPhone.isBlank() || shippingAddress.isBlank()) {
+      return PlaceOrderResult.Error(
+        "कृपया नाम, फ़ोन और डिलीवरी पता भरें।",
+        "Please enter name, phone, and shipping address.",
+      )
+    }
+
+    val currentProducts = _products.value
+    val orderItems = mutableListOf<OrderItem>()
+    val updatedStockMap = currentProducts.associate { it.id to it.stockBySize.toMutableMap() }
+
+    for (cartItem in cartItems) {
+      val product = currentProducts.find { it.id == cartItem.productId }
+        ?: return PlaceOrderResult.Error("प्रोडक्ट उपलब्ध नहीं है।", "Product is no longer available.")
+      val sizeMap = updatedStockMap[product.id]!!
+      val available = sizeMap[cartItem.size] ?: 0
+      if (available < cartItem.quantity) {
+        return PlaceOrderResult.Error(
+          "${product.nameHi} (${cartItem.size.label}) का स्टॉक कम है।",
+          "Insufficient stock for ${product.nameEn} (${cartItem.size.label}).",
+        )
+      }
+      sizeMap[cartItem.size] = available - cartItem.quantity
+      orderItems.add(
+        OrderItem(
+          productId = product.id,
+          productNameHi = product.nameHi,
+          productNameEn = product.nameEn,
+          size = cartItem.size,
+          quantity = cartItem.quantity,
+          unitPriceInr = product.effectivePriceInr,
+        )
+      )
+    }
+
+    val subtotal = orderItems.sumOf { it.unitPriceInr * it.quantity }
+    val cleanCoupon = couponCode?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+    val discount = calculateCouponDiscount(cleanCoupon, subtotal)
+    val appliedCoupon = if (discount > 0) cleanCoupon else null
+    val currentSettings = _settings.value
+    val afterDiscount = (subtotal - discount).coerceAtLeast(0)
+    val deliveryFee =
+      if (afterDiscount >= currentSettings.freeDeliveryThresholdInr) 0
+      else currentSettings.deliveryChargeInr
+    val grandTotal = afterDiscount + deliveryFee
+
+    val nextNum = 1049 + _orders.value.size
+    val newOrder =
+      Order(
+        id = "O-${UUID.randomUUID().toString().take(6)}",
+        orderNumber = "VST-$nextNum",
+        customerName = customerName.trim(),
+        customerPhone = customerPhone.trim(),
+        shippingAddress = shippingAddress.trim(),
+        items = orderItems,
+        subtotalInr = subtotal,
+        discountInr = discount,
+        deliveryFeeInr = deliveryFee,
+        totalInr = grandTotal,
+        couponCode = appliedCoupon,
+        status = OrderStatus.PENDING,
+        dateLabelHi = "अभी",
+        dateLabelEn = "Just now",
+        isToday = true,
+      )
+
+    // Sync products stock
+    _products.value =
+      currentProducts.map { p ->
+        p.copy(stockBySize = updatedStockMap[p.id]?.toMap() ?: p.stockBySize)
+      }
+
+    // Sync coupon usage
+    if (appliedCoupon != null) {
+      _coupons.value =
+        _coupons.value.map { c ->
+          if (c.code.uppercase() == appliedCoupon) c.copy(usageCount = c.usageCount + 1) else c
+        }
+    }
+
+    // Sync customer record
+    val cleanPhone = customerPhone.trim()
+    val existingCustomer = _customers.value.find { it.phone == cleanPhone }
+    _customers.value =
+      if (existingCustomer != null) {
+        _customers.value.map { c ->
+          if (c.id == existingCustomer.id) {
+            c.copy(
+              totalOrders = c.totalOrders + 1,
+              totalSpentInr = c.totalSpentInr + grandTotal,
+            )
+          } else {
+            c
+          }
+        }
+      } else {
+        listOf(
+          Customer(
+            id = "CU-${UUID.randomUUID().toString().take(6)}",
+            name = customerName.trim(),
+            phone = cleanPhone,
+            email = customerEmail.trim().ifBlank { "customer@vastra.in" },
+            city = customerCity.trim().ifBlank { "India" },
+            totalOrders = 1,
+            totalSpentInr = grandTotal,
+            isNewThisWeek = true,
+          )
+        ) + _customers.value
+      }
+
+    // Prepend live order
+    _orders.value = listOf(newOrder) + _orders.value
+    return PlaceOrderResult.Success(newOrder)
   }
 
   private fun initialProducts(): List<Product> =
