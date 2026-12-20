@@ -1,0 +1,6 @@
+{
+  "name": "Vastra",
+  "description": "Admin panel for Vastra (वस्त्र) online shirt shop with bilingual Hindi/English toggle, dashboard analytics, product inventory, orders, coupons, customers, and store settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

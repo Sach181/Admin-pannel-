@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>वस्त्र | Vastra Admin Panel</title>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFDF9;
+      --surface-alt: #F1E9DE;
+      --border: #E2D5C4;
+      --primary: #A0522D;
+      --primary-dark: #7B3B1D;
+      --primary-soft: #F5E3D7;
+      --text: #231B17;
+      --muted: #6E5D53;
+      --success: #2C6B3F;
+      --success-bg: #DDF0E2;
+      --warn: #C2821E;
+      --warn-bg: #FAEDD6;
+      --danger: #B33838;
+      --danger-bg: #F8DFDF;
+      --info: #2A5B84;
+      --info-bg: #DCE9F5;
+      --plum: #6B467E;
+      --plum-bg: #EDE2F3;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 248px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 8px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 20px;
+    }
+    .brand-title { font-size: 20px; font-weight: 700; font-family: Georgia, serif; }
+    .brand-sub { font-size: 11px; color: var(--primary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      background: transparent;
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--surface-alt); color: var(--text); }
+    .nav-btn.active { background: var(--primary-soft); color: var(--primary-dark); }
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .menu-toggle {
+      display: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .lang-btn {
+      border: 1px solid rgba(160, 82, 45, 0.35);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .content { padding: 20px; max-width: 1160px; width: 100%; margin: 0 auto; }
+    h1.page-title { font-size: 24px; font-family: Georgia, serif; margin-bottom: 4px; }
+    p.page-sub { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .kpi-label { font-size: 13px; color: var(--muted); margin-top: 8px; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .search-input, .input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .search-wrap { flex: 1; min-width: 220px; max-width: 380px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .chip {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-weight: 700; font-size: 12px; text-transform: uppercase; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .b-pending { background: var(--warn-bg); color: var(--warn); }
+    .b-packed { background: var(--plum-bg); color: var(--plum); }
+    .b-shipped { background: var(--info-bg); color: var(--info); }
+    .b-delivered { background: var(--success-bg); color: var(--success); }
+    .b-cancelled { background: var(--danger-bg); color: var(--danger); }
+    .prod-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .size-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .size-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+    }
+    .size-pill.low { background: var(--warn-bg); color: var(--warn); }
+    .size-pill.zero { background: var(--danger-bg); color: var(--danger); }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbbba8;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(35, 27, 23, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .form-grid { display: grid; gap: 12px; margin-top: 14px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    label.field-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      z-index: 60;
+    }
+    @media (max-width: 920px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .sidebar {
+        position: fixed;
+        left: -260px;
+        z-index: 40;
+        transition: left 0.2s ease;
+      }
+      .sidebar.open { left: 0; }
+      .menu-toggle { display: inline-block; }
+      .form-row-2 { grid-template-columns: 1fr; }
+      .form-row-5 { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">व</div>
+        <div>
+          <div class="brand-title" id="brandTitle">वस्त्र</div>
+          <div class="brand-sub" id="brandSub">एडमिन पैनल</div>
+        </div>
+      </div>
+      <div id="navContainer"></div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+          <strong id="topbarSectionTitle">डैशबोर्ड</strong>
+        </div>
+        <button class="lang-btn" id="langBtn" onclick="toggleLanguage()">हिं / EN</button>
+      </header>
+      <main class="content" id="appContent"></main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalBody"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // SEPARATED DATA LAYER (Swap these functions with fetch() backend API later)
+    // =========================================================================
+    const makeSvgThumb = (bg, shirtColor, collarColor) =>
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'>
+        <rect width='80' height='80' rx='12' fill='${bg}'/>
+        <path d='M22 24 L32 16 L48 16 L58 24 L66 36 L58 42 L54 36 L54 64 L26 64 L26 36 L22 42 L14 36 Z' fill='${shirtColor}'/>
+        <path d='M32 16 L40 28 L48 16 Z' fill='${collarColor}'/>
+      </svg>`);
+
+    const VastraDataLayer = (() => {
+      let products = [
+        {
+          id: "P101",
+          nameHi: "जयपुर हैंडलूम शुद्ध लिनेन शर्ट",
+          nameEn: "Jaipur Handloom Pure Linen Shirt",
+          descHi: "100% यूरोपियन फ़्लैक्स लिनेन, नारियल शेल बटन।",
+          descEn: "100% breathable flax linen with coconut shell buttons.",
+          price: 2499,
+          discount: 15,
+          category: "PURE_LINEN",
+          stock: { S: 6, M: 11, L: 9, XL: 4, XXL: 3 },
+          image: makeSvgThumb("#F1E9DE", "#D9CBB8", "#A0522D"),
+        },
+        {
+          id: "P102",
+          nameHi: "इंडिगो स्लेट ऑक्सफ़ोर्ड कॉटन शर्ट",
+          nameEn: "Indigo Slate Oxford Cotton Shirt",
+          descHi: "प्रीमियम कॉम्बेड कॉटन ऑक्सफ़ोर्ड बुनाई।",
+          descEn: "Signature combed Oxford weave with button-down collar.",
+          price: 1899,
+          discount: 10,
+          category: "OXFORD_COTTON",
+          stock: { S: 8, M: 14, L: 12, XL: 7, XXL: 5 },
+          image: makeSvgThumb("#E6ECF2", "#5A738E", "#FAF7F2"),
+        },
+        {
+          id: "P103",
+          nameHi: "बनारसी जरी बॉर्डर फ़ेस्टिव शर्ट",
+          nameEn: "Banarasi Zari Trim Festive Shirt",
+          descHi: "गहरे गेरुआ सिल्क-कॉटन में बुना जकॉर्ड बॉर्डर।",
+          descEn: "Rich sienna silk-cotton blend with jacquard placket trim.",
+          price: 2899,
+          discount: 12,
+          category: "FESTIVE",
+          stock: { S: 2, M: 3, L: 2, XL: 1, XXL: 1 },
+          image: makeSvgThumb("#F5E3D7", "#A0522D", "#E8C58E"),
+        },
+        {
+          id: "P104",
+          nameHi: "एग्ज़िक्यूटिव पिनस्ट्राइप ऑफ़िस शर्ट",
+          nameEn: "Executive Pinstripe Office Shirt",
+          descHi: "रिंकल-रेज़िस्टेंट एजिप्शियन कॉटन फॉर्मल शर्ट।",
+          descEn: "Wrinkle-resistant Giza cotton tailored for formal wear.",
+          price: 2199,
+          discount: 0,
+          category: "OFFICE",
+          stock: { S: 5, M: 9, L: 10, XL: 6, XXL: 4 },
+          image: makeSvgThumb("#EFECE6", "#FFFFFF", "#6E5D53"),
+        },
+      ];
+
+      let orders = [
+        {
+          id: "O1",
+          orderNumber: "VST-1048",
+          customerName: "आरव शर्मा / Aarav Sharma",
+          phone: "+91 98201 44521",
+          address: "14B, मालवीय नगर, जयपुर 302017",
+          items: [
+            { nameHi: "जयपुर हैंडलूम शुद्ध लिनेन शर्ट", nameEn: "Jaipur Handloom Pure Linen Shirt", size: "L", qty: 2, price: 2124 },
+          ],
+          subtotal: 4248,
+          discount: 425,
+          deliveryFee: 0,
+          total: 3823,
+          coupon: "FIRST10",
+          status: "PENDING",
+          dateHi: "आज, 11:20 AM",
+          dateEn: "Today, 11:20 AM",
+          isToday: true,
+        },
+        {
+          id: "O2",
+          orderNumber: "VST-1047",
+          customerName: "विवान पटेल / Vivaan Patel",
+          phone: "+91 98790 12388",
+          address: "302, नवरंगपुरा, अहमदाबाद 380009",
+          items: [
+            { nameHi: "बनारसी जरी बॉर्डर फ़ेस्टिव शर्ट", nameEn: "Banarasi Zari Trim Festive Shirt", size: "XL", qty: 1, price: 2551 },
+          ],
+          subtotal: 2551,
+          discount: 250,
+          deliveryFee: 0,
+          total: 2301,
+          coupon: "FESTIVE250",
+          status: "PACKED",
+          dateHi: "आज, 09:45 AM",
+          dateEn: "Today, 09:45 AM",
+          isToday: true,
+        },
+        {
+          id: "O3",
+          orderNumber: "VST-1046",
+          customerName: "रोहन वर्मा / Rohan Verma",
+          phone: "+91 99104 77612",
+          address: "E-42, ग्रेटर कैलाश 1, नई दिल्ली 110048",
+          items: [
+            { nameHi: "एग्ज़िक्यूटिव पिनस्ट्राइप ऑफ़िस शर्ट", nameEn: "Executive Pinstripe Office Shirt", size: "L", qty: 2, price: 2199 },
+          ],
+          subtotal: 4398,
+          discount: 0,
+          deliveryFee: 0,
+          total: 4398,
+          coupon: null,
+          status: "SHIPPED",
+          dateHi: "आज, 08:15 AM",
+          dateEn: "Today, 08:15 AM",
+          isToday: true,
+        },
+        {
+          id: "O4",
+          orderNumber: "VST-1045",
+          customerName: "कबीर मेहता / Kabir Mehta",
+          phone: "+91 98211 90834",
+          address: "704, बांद्रा वेस्ट, मुंबई 400050",
+          items: [
+            { nameHi: "इंडिगो स्लेट ऑक्सफ़ोर्ड कॉटन शर्ट", nameEn: "Indigo Slate Oxford Cotton Shirt", size: "M", qty: 1, price: 1709 },
+          ],
+          subtotal: 1709,
+          discount: 0,
+          deliveryFee: 0,
+          total: 1709,
+          coupon: null,
+          status: "DELIVERED",
+          dateHi: "कल, 06:40 PM",
+          dateEn: "Yesterday, 06:40 PM",
+          isToday: false,
+        },
+      ];
+
+      let coupons = [
+        { id: "C1", code: "FIRST10", type: "PERCENT", value: 10, minOrder: 999, expiry: "2027-03-31", active: true },
+        { id: "C2", code: "FESTIVE250", type: "FIXED", value: 250, minOrder: 2000, expiry: "2027-01-15", active: true },
+        { id: "C3", code: "MONSOON200", type: "FIXED", value: 200, minOrder: 1500, expiry: "2026-10-31", active: false },
+      ];
+
+      let customers = [
+        { id: "CU1", name: "आरव शर्मा (Aarav Sharma)", phone: "+91 98201 44521", email: "aarav@vastramail.in", totalOrders: 6, totalSpent: 14820, isNew: true },
+        { id: "CU2", name: "कबीर मेहता (Kabir Mehta)", phone: "+91 98211 90834", email: "kabir@vastramail.in", totalOrders: 9, totalSpent: 22450, isNew: false },
+        { id: "CU3", name: "विवान पटेल (Vivaan Patel)", phone: "+91 98790 12388", email: "vivaan@vastramail.in", totalOrders: 3, totalSpent: 7190, isNew: true },
+        { id: "CU4", name: "रोहन वर्मा (Rohan Verma)", phone: "+91 99104 77612", email: "rohan@vastramail.in", totalOrders: 5, totalSpent: 12340, isNew: false },
+      ];
+
+      let settings = {
+        storeNameHi: "वस्त्र",
+        storeNameEn: "Vastra",
+        deliveryCharge: 79,
+        freeDeliveryThreshold: 999,
+      };
+
+      const sixDays = [
+        { hi: "सोम", en: "Mon", val: 14200 },
+        { hi: "मंगल", en: "Tue", val: 18950 },
+        { hi: "बुध", en: "Wed", val: 12400 },
+        { hi: "गुरु", en: "Thu", val: 22600 },
+        { hi: "शुक्र", en: "Fri", val: 26800 },
+        { hi: "शनि", en: "Sat", val: 31450 },
+      ];
+
+      return {
+        getProducts: () => [...products],
+        addProduct: (p) => { products = [{ ...p, id: "P" + Date.now().toString().slice(-4) }, ...products]; },
+        updateProduct: (p) => { products = products.map((x) => (x.id === p.id ? p : x)); },
+        deleteProduct: (id) => { products = products.filter((x) => x.id !== id); },
+        getOrders: () => [...orders],
+        updateOrderStatus: (id, status) => { orders = orders.map((o) => (o.id === id ? { ...o, status } : o)); },
+        getCoupons: () => [...coupons],
+        addCoupon: (c) => { coupons = [{ ...c, id: "C" + Date.now().toString().slice(-4) }, ...coupons]; },
+        updateCoupon: (c) => { coupons = coupons.map((x) => (x.id === c.id ? c : x)); },
+        toggleCoupon: (id) => { coupons = coupons.map((x) => (x.id === id ? { ...x, active: !x.active } : x)); },
+        deleteCoupon: (id) => { coupons = coupons.filter((x) => x.id !== id); },
+        getCustomers: () => [...customers],
+        getSettings: () => ({ ...settings }),
+        updateSettings: (s) => { settings = { ...s }; },
+        getDashboardSummary: () => {
+          const todaySales = orders.filter((o) => o.isToday && o.status !== "CANCELLED").reduce((a, b) => a + b.total, 0);
+          const lowStock = products.filter((p) => Object.values(p.stock).reduce((a, b) => a + b, 0) <= 12 || Object.values(p.stock).some((q) => q <= 2)).length;
+          return {
+            todaySales,
+            totalOrders: orders.length,
+            newCustomers: customers.filter((c) => c.isNew).length,
+            lowStock,
+            sevenDaySales: [...sixDays, { hi: "आज", en: "Today", val: todaySales }],
+          };
+        },
+      };
+    })();
+
+    // =========================================================================
+    // UI STATE & I18N
+    // =========================================================================
+    const ui = {
+      lang: "hi",
+      tab: "dashboard",
+      productSearch: "",
+      productCat: "ALL",
+      orderSearch: "",
+      orderStatus: "ALL",
+      couponSearch: "",
+      customerSearch: "",
+    };
+
+    const I18N = {
+      hi: {
+        adminPanel: "एडमिन पैनल",
+        nav: { dashboard: "डैशबोर्ड", products: "प्रोडक्ट्स", orders: "ऑर्डर्स", coupons: "कूपन", customers: "ग्राहक", settings: "सेटिंग्स" },
+        kpi: { sales: "आज की बिक्री", orders: "कुल ऑर्डर", customers: "नए ग्राहक", lowStock: "कम स्टॉक प्रोडक्ट्स" },
+        chartTitle: "पिछले 7 दिनों की बिक्री",
+        cats: { ALL: "सभी", PURE_LINEN: "शुद्ध लिनेन", OXFORD_COTTON: "ऑक्सफ़ोर्ड कॉटन", FESTIVE: "फ़ेस्टिव", OFFICE: "ऑफ़िस" },
+        statuses: { ALL: "सभी", PENDING: "पेंडिंग", PACKED: "पैक्ड", SHIPPED: "शिप्ड", DELIVERED: "डिलीवर्ड", CANCELLED: "कैंसल्ड" },
+        addProduct: "नया प्रोडक्ट जोड़ें",
+        editProduct: "प्रोडक्ट एडिट करें",
+        addCoupon: "नया कूपन बनाएँ",
+        save: "सेव करें",
+        cancel: "रद्द करें",
+        delete: "डिलीट",
+        edit: "एडिट",
+        details: "डिटेल्स",
+        search: "खोजें...",
+        storeSettings: "दुकान और डिलीवरी सेटिंग्स",
+        deliveryCharge: "डिलीवरी चार्ज (₹)",
+        freeThreshold: "फ़्री डिलीवरी सीमा (₹ से ऊपर)",
+      },
+      en: {
+        adminPanel: "Admin Panel",
+        nav: { dashboard: "Dashboard", products: "Products", orders: "Orders", coupons: "Coupons", customers: "Customers", settings: "Settings" },
+        kpi: { sales: "Today's Sales", orders: "Total Orders", customers: "New Customers", lowStock: "Low Stock Items" },
+        chartTitle: "Last 7 Days Sales",
+        cats: { ALL: "All", PURE_LINEN: "Pure Linen", OXFORD_COTTON: "Oxford Cotton", FESTIVE: "Festive", OFFICE: "Office" },
+        statuses: { ALL: "All", PENDING: "Pending", PACKED: "Packed", SHIPPED: "Shipped", DELIVERED: "Delivered", CANCELLED: "Cancelled" },
+        addProduct: "Add Product",
+        editProduct: "Edit Product",
+        addCoupon: "Create Coupon",
+        save: "Save",
+        cancel: "Cancel",
+        delete: "Delete",
+        edit: "Edit",
+        details: "Details",
+        search: "Search...",
+        storeSettings: "Store & Delivery Settings",
+        deliveryCharge: "Delivery Charge (₹)",
+        freeThreshold: "Free Delivery Above (₹)",
+      },
+    };
+
+    const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
+    const t = () => I18N[ui.lang];
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    function toggleSidebar() { document.getElementById("sidebar").classList.toggle("open"); }
+    function toggleLanguage() { ui.lang = ui.lang === "hi" ? "en" : "hi"; render(); }
+    function switchTab(tab) { ui.tab = tab; document.getElementById("sidebar").classList.remove("open"); render(); }
+
+    function renderNav() {
+      const settings = VastraDataLayer.getSettings();
+      document.getElementById("brandTitle").textContent = ui.lang === "hi" ? settings.storeNameHi : settings.storeNameEn;
+      document.getElementById("brandSub").textContent = t().adminPanel;
+      document.getElementById("topbarSectionTitle").textContent = t().nav[ui.tab];
+      document.getElementById("langBtn").textContent = ui.lang === "hi" ? "हिं / EN" : "EN / हिं";
+
+      const icons = { dashboard: "📊", products: "👔", orders: "📦", coupons: "🏷️", customers: "👥", settings: "⚙️" };
+      document.getElementById("navContainer").innerHTML = Object.keys(t().nav)
+        .map((key) => `<button class="nav-btn ${ui.tab === key ? "active" : ""}" onclick="switchTab('${key}')">${icons[key]} ${t().nav[key]}</button>`)
+        .join("");
+    }
+
+    function renderDashboard() {
+      const s = VastraDataLayer.getDashboardSummary();
+      const orders = VastraDataLayer.getOrders().slice(0, 4);
+      return `
+        <h1 class="page-title">${t().nav.dashboard}</h1>
+        <p class="page-sub">${ui.lang === "hi" ? "आज का व्यापार सारांश" : "Today's store summary"}</p>
+        <div class="kpi-grid">
+          <div class="card" style="cursor:pointer" onclick="switchTab('orders')"><div>💰</div><div class="kpi-val">${inr(s.todaySales)}</div><div class="kpi-label">${t().kpi.sales}</div></div>
+          <div class="card" style="cursor:pointer" onclick="switchTab('orders')"><div>🛍️</div><div class="kpi-val">${s.totalOrders}</div><div class="kpi-label">${t().kpi.orders}</div></div>
+          <div class="card" style="cursor:pointer" onclick="switchTab('customers')"><div>🧑</div><div class="kpi-val">+${s.newCustomers}</div><div class="kpi-label">${t().kpi.customers}</div></div>
+          <div class="card" style="cursor:pointer" onclick="switchTab('products')"><div>⚠️</div><div class="kpi-val">${s.lowStock}</div><div class="kpi-label">${t().kpi.lowStock}</div></div>
+        </div>
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:12px;">${t().chartTitle}</h3>
+          <canvas id="salesChart" height="210" style="width:100%;max-height:220px;"></canvas>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:10px;">${ui.lang === "hi" ? "हाल के ऑर्डर्स" : "Recent Orders"}</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>${ui.lang === "hi" ? "ग्राहक" : "Customer"}</th><th>${ui.lang === "hi" ? "राशि" : "Total"}</th><th>${ui.lang === "hi" ? "स्टेटस" : "Status"}</th></tr></thead>
+            <tbody>${orders.map((o) => `<tr style="cursor:pointer" onclick="openOrderModal('${o.id}')"><td><strong>${o.orderNumber}</strong></td><td>${o.customerName}</td><td>${inr(o.total)}</td><td><span class="badge b-${o.status.toLowerCase()}">${t().statuses[o.status]}</span></td></tr>`).join("")}</tbody>
+          </table></div>
+        </div>`;
+    }
+
+    function drawSalesChart() {
+      const canvas = document.getElementById("salesChart");
+      if (!canvas) return;
+      const pts = VastraDataLayer.getDashboardSummary().sevenDaySales;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 600;
+      const h = 210;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const maxVal = Math.max(...pts.map((p) => p.val), 1000);
+      const padL = 16, padR = 16, padT = 22, padB = 34;
+      const usableH = h - padT - padB;
+      const slot = (w - padL - padR) / pts.length;
+      const barW = Math.min(42, slot * 0.48);
+
+      pts.forEach((p, i) => {
+        const barH = Math.max(6, (p.val / maxVal) * usableH);
+        const x = padL + i * slot + (slot - barW) / 2;
+        const y = padT + usableH - barH;
+        ctx.fillStyle = i === pts.length - 1 ? "#A0522D" : "#D69E7E";
+        ctx.beginPath();
+        ctx.roundRect(x, y, barW, barH, [8, 8, 2, 2]);
+        ctx.fill();
+
+        ctx.fillStyle = "#231B17";
+        ctx.font = "600 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("₹" + Math.round(p.val / 1000) + "k", x + barW / 2, y - 6);
+        ctx.fillStyle = "#6E5D53";
+        ctx.fillText(ui.lang === "hi" ? p.hi : p.en, x + barW / 2, h - 10);
+      });
+    }
+
+    function renderProducts() {
+      const list = VastraDataLayer.getProducts().filter((p) => {
+        const q = ui.productSearch.toLowerCase();
+        const matchQ = !q || p.nameHi.toLowerCase().includes(q) || p.nameEn.toLowerCase().includes(q);
+        const matchC = ui.productCat === "ALL" || p.category === ui.productCat;
+        return matchQ && matchC;
+      });
+      return `
+        <h1 class="page-title">${t().nav.products}</h1>
+        <div class="toolbar">
+          <div class="search-wrap"><input class="search-input" placeholder="${t().search}" value="${ui.productSearch}" oninput="ui.productSearch=this.value;renderContent()" /></div>
+          <button class="btn btn-primary" onclick="openProductModal()">+ ${t().addProduct}</button>
+        </div>
+        <div class="chips">
+          ${Object.keys(t().cats).map((c) => `<button class="chip ${ui.productCat === c ? "active" : ""}" onclick="ui.productCat='${c}';renderContent()">${t().cats[c]}</button>`).join("")}
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>${ui.lang === "hi" ? "शर्ट" : "Shirt"}</th><th>${ui.lang === "hi" ? "कैटेगरी" : "Category"}</th><th>${ui.lang === "hi" ? "कीमत" : "Price"}</th><th>${ui.lang === "hi" ? "साइज़ स्टॉक" : "Size Stock"}</th><th></th></tr></thead>
+            <tbody>
+              ${list.map((p) => {
+                const eff = Math.round((p.price * (100 - p.discount)) / 100);
+                return `<tr>
+                  <td><div style="display:flex;align-items:center;gap:10px;"><img class="prod-thumb" src="${p.image}" alt=""/><div><strong>${ui.lang === "hi" ? p.nameHi : p.nameEn}</strong><div style="font-size:12px;color:var(--muted)">${ui.lang === "hi" ? p.descHi : p.descEn}</div></div></div></td>
+                  <td>${t().cats[p.category]}</td>
+                  <td><strong>${inr(eff)}</strong> ${p.discount ? `<span style="color:var(--success);font-size:12px">(-${p.discount}%)</span>` : ""}</td>
+                  <td><div class="size-pills">${Object.entries(p.stock).map(([sz, q]) => `<span class="size-pill ${q === 0 ? "zero" : q <= 2 ? "low" : ""}">${sz}:${q}</span>`).join("")}</div></td>
+                  <td><button class="btn btn-outline" onclick="openProductModal('${p.id}')">${t().edit}</button> <button class="btn btn-danger" onclick="VastraDataLayer.deleteProduct('${p.id}');renderContent();showToast('Deleted')">${t().delete}</button></td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function openProductModal(id) {
+      const p = id ? VastraDataLayer.getProducts().find((x) => x.id === id) : { id: "", nameHi: "", nameEn: "", descHi: "", descEn: "", price: 1999, discount: 0, category: "PURE_LINEN", stock: { S: 5, M: 5, L: 5, XL: 5, XXL: 5 }, image: makeSvgThumb("#F1E9DE", "#D9CBB8", "#A0522D") };
+      window._editingImg = p.image;
+      document.getElementById("modalBody").innerHTML = `
+        <h3>${id ? t().editProduct : t().addProduct}</h3>
+        <div class="form-grid">
+          <div><label class="field-label">Name (Hindi)</label><input class="input" id="pNameHi" value="${p.nameHi}" /></div>
+          <div><label class="field-label">Name (English)</label><input class="input" id="pNameEn" value="${p.nameEn}" /></div>
+          <div><label class="field-label">Description (Hindi)</label><input class="input" id="pDescHi" value="${p.descHi}" /></div>
+          <div><label class="field-label">Description (English)</label><input class="input" id="pDescEn" value="${p.descEn}" /></div>
+          <div class="form-row-2">
+            <div><label class="field-label">Price (₹)</label><input class="input" type="number" id="pPrice" value="${p.price}" /></div>
+            <div><label class="field-label">Discount (%)</label><input class="input" type="number" id="pDisc" value="${p.discount}" /></div>
+          </div>
+          <div><label class="field-label">Category</label><select id="pCat">${["PURE_LINEN", "OXFORD_COTTON", "FESTIVE", "OFFICE"].map((c) => `<option value="${c}" ${p.category === c ? "selected" : ""}>${t().cats[c]}</option>`).join("")}</select></div>
+          <div><label class="field-label">Image Upload</label><input class="input" type="file" accept="image/*" onchange="const f=this.files[0];if(f){const r=new FileReader();r.onload=()=>{window._editingImg=r.result;};r.readAsDataURL(f);}" /></div>
+          <div><label class="field-label">Stock (S / M / L / XL / XXL)</label>
+            <div class="form-row-5">${["S", "M", "L", "XL", "XXL"].map((sz) => `<div><label class="field-label">${sz}</label><input class="input" type="number" id="st_${sz}" value="${p.stock[sz] || 0}" /></div>`).join("")}</div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
+            <button class="btn btn-outline" onclick="closeModal()">${t().cancel}</button>
+            <button class="btn btn-primary" onclick="saveProductForm('${p.id}')">${t().save}</button>
+          </div>
+        </div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function saveProductForm(id) {
+      const payload = {
+        id,
+        nameHi: document.getElementById("pNameHi").value || document.getElementById("pNameEn").value,
+        nameEn: document.getElementById("pNameEn").value || document.getElementById("pNameHi").value,
+        descHi: document.getElementById("pDescHi").value,
+        descEn: document.getElementById("pDescEn").value,
+        price: Number(document.getElementById("pPrice").value) || 1999,
+        discount: Math.min(90, Math.max(0, Number(document.getElementById("pDisc").value) || 0)),
+        category: document.getElementById("pCat").value,
+        stock: {
+          S: Number(document.getElementById("st_S").value) || 0,
+          M: Number(document.getElementById("st_M").value) || 0,
+          L: Number(document.getElementById("st_L").value) || 0,
+          XL: Number(document.getElementById("st_XL").value) || 0,
+          XXL: Number(document.getElementById("st_XXL").value) || 0,
+        },
+        image: window._editingImg,
+      };
+      if (id) VastraDataLayer.updateProduct(payload); else VastraDataLayer.addProduct(payload);
+      closeModal();
+      renderContent();
+      showToast(ui.lang === "hi" ? "प्रोडक्ट सेव हो गया" : "Product saved");
+    }
+
+    function renderOrders() {
+      const list = VastraDataLayer.getOrders().filter((o) => {
+        const q = ui.orderSearch.toLowerCase();
+        return (!q || o.orderNumber.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q)) && (ui.orderStatus === "ALL" || o.status === ui.orderStatus);
+      });
+      return `
+        <h1 class="page-title">${t().nav.orders}</h1>
+        <div class="toolbar"><div class="search-wrap"><input class="search-input" placeholder="${t().search}" value="${ui.orderSearch}" oninput="ui.orderSearch=this.value;renderContent()" /></div></div>
+        <div class="chips">${Object.keys(t().statuses).map((st) => `<button class="chip ${ui.orderStatus === st ? "active" : ""}" onclick="ui.orderStatus='${st}';renderContent()">${t().statuses[st]}</button>`).join("")}</div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>${ui.lang === "hi" ? "ग्राहक" : "Customer"}</th><th>${ui.lang === "hi" ? "राशि" : "Total"}</th><th>${ui.lang === "hi" ? "स्टेटस बदलें" : "Status"}</th><th></th></tr></thead>
+            <tbody>${list.map((o) => `<tr>
+              <td><strong>${o.orderNumber}</strong><div style="font-size:12px;color:var(--muted)">${ui.lang === "hi" ? o.dateHi : o.dateEn}</div></td>
+              <td>${o.customerName}<div style="font-size:12px;color:var(--muted)">${o.phone}</div></td>
+              <td><strong>${inr(o.total)}</strong></td>
+              <td><select onchange="VastraDataLayer.updateOrderStatus('${o.id}', this.value);renderContent();showToast('Updated')">${["PENDING", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"].map((st) => `<option value="${st}" ${o.status === st ? "selected" : ""}>${t().statuses[st]}</option>`).join("")}</select></td>
+              <td><button class="btn btn-outline" onclick="openOrderModal('${o.id}')">${t().details}</button></td>
+            </tr>`).join("")}</tbody>
+          </table>
+        </div>`;
+    }
+
+    function openOrderModal(id) {
+      const o = VastraDataLayer.getOrders().find((x) => x.id === id);
+      document.getElementById("modalBody").innerHTML = `
+        <h3>${o.orderNumber}</h3>
+        <p style="color:var(--muted);font-size:13px;margin:6px 0 14px;">${o.customerName} · ${o.phone}<br/>${o.address}</p>
+        ${o.items.map((it) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>${ui.lang === "hi" ? it.nameHi : it.nameEn} (${it.size} × ${it.qty})</span><strong>${inr(it.price * it.qty)}</strong></div>`).join("")}
+        <div style="margin-top:12px;display:grid;gap:4px;font-size:14px;">
+          <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>${inr(o.subtotal)}</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--success);"><span>Discount (${o.coupon || "-"})</span><span>-${inr(o.discount)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:16px;"><span>Total</span><span>${inr(o.total)}</span></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:14px;"><button class="btn btn-primary" onclick="closeModal()">OK</button></div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function renderCoupons() {
+      const list = VastraDataLayer.getCoupons().filter((c) => !ui.couponSearch || c.code.toLowerCase().includes(ui.couponSearch.toLowerCase()));
+      return `
+        <h1 class="page-title">${t().nav.coupons}</h1>
+        <div class="toolbar">
+          <div class="search-wrap"><input class="search-input" placeholder="${t().search}" value="${ui.couponSearch}" oninput="ui.couponSearch=this.value;renderContent()" /></div>
+          <button class="btn btn-primary" onclick="openCouponModal()">+ ${t().addCoupon}</button>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Code</th><th>Discount</th><th>Min Order</th><th>Expiry</th><th>Active</th><th></th></tr></thead>
+            <tbody>${list.map((c) => `<tr>
+              <td><strong style="color:var(--primary)">${c.code}</strong></td>
+              <td>${c.type === "PERCENT" ? c.value + "%" : inr(c.value)}</td>
+              <td>${inr(c.minOrder)}</td>
+              <td>${c.expiry}</td>
+              <td><label class="switch"><input type="checkbox" ${c.active ? "checked" : ""} onchange="VastraDataLayer.toggleCoupon('${c.id}');renderContent()"><span class="slider"></span></label></td>
+              <td><button class="btn btn-outline" onclick="openCouponModal('${c.id}')">${t().edit}</button> <button class="btn btn-danger" onclick="VastraDataLayer.deleteCoupon('${c.id}');renderContent()">${t().delete}</button></td>
+            </tr>`).join("")}</tbody>
+          </table>
+        </div>`;
+    }
+
+    function openCouponModal(id) {
+      const c = id ? VastraDataLayer.getCoupons().find((x) => x.id === id) : { id: "", code: "", type: "PERCENT", value: 10, minOrder: 999, expiry: "2027-06-30", active: true };
+      document.getElementById("modalBody").innerHTML = `
+        <h3>${id ? t().edit : t().addCoupon}</h3>
+        <div class="form-grid">
+          <div><label class="field-label">Code</label><input class="input" id="cpCode" placeholder="FIRST10" value="${c.code}" /></div>
+          <div class="form-row-2">
+            <div><label class="field-label">Type</label><select id="cpType"><option value="PERCENT" ${c.type === "PERCENT" ? "selected" : ""}>%</option><option value="FIXED" ${c.type === "FIXED" ? "selected" : ""}>₹</option></select></div>
+            <div><label class="field-label">Value</label><input class="input" type="number" id="cpVal" value="${c.value}" /></div>
+          </div>
+          <div class="form-row-2">
+            <div><label class="field-label">Min Order (₹)</label><input class="input" type="number" id="cpMin" value="${c.minOrder}" /></div>
+            <div><label class="field-label">Expiry</label><input class="input" type="date" id="cpExp" value="${c.expiry}" /></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;"><button class="btn btn-outline" onclick="closeModal()">${t().cancel}</button><button class="btn btn-primary" onclick="saveCouponForm('${c.id}', ${c.active})">${t().save}</button></div>
+        </div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function saveCouponForm(id, active) {
+      const payload = {
+        id,
+        code: (document.getElementById("cpCode").value || "NEW10").toUpperCase().trim(),
+        type: document.getElementById("cpType").value,
+        value: Number(document.getElementById("cpVal").value) || 10,
+        minOrder: Number(document.getElementById("cpMin").value) || 0,
+        expiry: document.getElementById("cpExp").value || "2027-06-30",
+        active,
+      };
+      if (id) VastraDataLayer.updateCoupon(payload); else VastraDataLayer.addCoupon(payload);
+      closeModal();
+      renderContent();
+      showToast(ui.lang === "hi" ? "कूपन सेव हो गया" : "Coupon saved");
+    }
+
+    function renderCustomers() {
+      const list = VastraDataLayer.getCustomers().filter((c) => {
+        const q = ui.customerSearch.toLowerCase();
+        return !q || c.name.toLowerCase().includes(q) || c.phone.includes(q) || c.email.toLowerCase().includes(q);
+      });
+      return `
+        <h1 class="page-title">${t().nav.customers}</h1>
+        <div class="toolbar"><div class="search-wrap"><input class="search-input" placeholder="${t().search}" value="${ui.customerSearch}" oninput="ui.customerSearch=this.value;renderContent()" /></div></div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>${ui.lang === "hi" ? "नाम" : "Name"}</th><th>${ui.lang === "hi" ? "फ़ोन" : "Phone"}</th><th>${ui.lang === "hi" ? "ईमेल" : "Email"}</th><th>${ui.lang === "hi" ? "कुल ऑर्डर" : "Orders"}</th><th>${ui.lang === "hi" ? "कुल खर्च" : "Total Spent"}</th></tr></thead>
+            <tbody>${list.map((c) => `<tr><td><strong>${c.name}</strong></td><td>${c.phone}</td><td>${c.email}</td><td>${c.totalOrders}</td><td><strong>${inr(c.totalSpent)}</strong></td></tr>`).join("")}</tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderSettings() {
+      const s = VastraDataLayer.getSettings();
+      return `
+        <h1 class="page-title">${t().nav.settings}</h1>
+        <div class="card" style="max-width:620px;">
+          <h3 style="margin-bottom:12px;">${t().storeSettings}</h3>
+          <div class="form-grid">
+            <div><label class="field-label">Store Name (Hindi)</label><input class="input" id="sNameHi" value="${s.storeNameHi}" /></div>
+            <div><label class="field-label">Store Name (English)</label><input class="input" id="sNameEn" value="${s.storeNameEn}" /></div>
+            <div class="form-row-2">
+              <div><label class="field-label">${t().deliveryCharge}</label><input class="input" type="number" id="sDel" value="${s.deliveryCharge}" /></div>
+              <div><label class="field-label">${t().freeThreshold}</label><input class="input" type="number" id="sFree" value="${s.freeDeliveryThreshold}" /></div>
+            </div>
+            <div><button class="btn btn-primary" onclick="VastraDataLayer.updateSettings({storeNameHi:document.getElementById('sNameHi').value,storeNameEn:document.getElementById('sNameEn').value,deliveryCharge:Number(document.getElementById('sDel').value)||0,freeDeliveryThreshold:Number(document.getElementById('sFree').value)||999});render();showToast('Settings saved')">${t().save}</button></div>
+          </div>
+        </div>`;
+    }
+
+    function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+
+    function renderContent() {
+      const container = document.getElementById("appContent");
+      if (ui.tab === "dashboard") { container.innerHTML = renderDashboard(); requestAnimationFrame(drawSalesChart); }
+      else if (ui.tab === "products") container.innerHTML = renderProducts();
+      else if (ui.tab === "orders") container.innerHTML = renderOrders();
+      else if (ui.tab === "coupons") container.innerHTML = renderCoupons();
+      else if (ui.tab === "customers") container.innerHTML = renderCustomers();
+      else if (ui.tab === "settings") container.innerHTML = renderSettings();
+    }
+
+    function render() { renderNav(); renderContent(); }
+    window.addEventListener("resize", () => { if (ui.tab === "dashboard") drawSalesChart(); });
+    render();
+  </script>
+</body>
+</html>
